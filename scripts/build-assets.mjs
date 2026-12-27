@@ -267,10 +267,8 @@ function card(c, theme, { still = false } = {}) {
 mkdirSync("assets", { recursive: true });
 for (const theme of ["dark", "light"]) {
   writeFileSync(`assets/hero-${theme}.svg`, hero(theme));
-  writeFileSync(`assets/hero-${theme}-still.svg`, hero(theme, { still: true }));
   for (const c of CARDS) {
     writeFileSync(`assets/card-${c.key}-${theme}.svg`, card(c, theme));
-    writeFileSync(`assets/card-${c.key}-${theme}-still.svg`, card(c, theme, { still: true }));
   }
 }
 console.log("assets written");
