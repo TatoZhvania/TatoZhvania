@@ -209,50 +209,169 @@ export function cargoShip(p, { still = false, id = "cargo", seed = 11 } = {}) {
     }
   });
 
-  const windows = (x0, x1, y, w = 6, h = 4, gap = 4) => {
+  // Cabin windows: glass with a small reflection; at night a few are lit.
+  const LIT = [1, 4, 6, 9, 13, 15];
+  const cabinRow = (x0, x1, y, row) => {
     let out = "";
-    for (let x = x0; x + w <= x1; x += w + gap) out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${p.shipWindow}"/>`;
+    let n = 0;
+    for (let x = x0; x + 6 <= x1; x += 10) {
+      if (row === 0 && x + 6 > 201 && x < 214) continue; // the door
+      const lit = p.litWindow && LIT.includes(row * 7 + n);
+      out += `<rect x="${x}" y="${y}" width="6" height="5" rx="1" fill="${lit ? p.litWindow : `url(#${id}-glass)`}"/>`;
+      if (!lit) out += `<path d="M${x + 0.8},${y + 4} L${x + 3},${y + 0.8} L${x + 4.2},${y + 0.8} L${x + 2},${y + 4} Z" fill="#FFFFFF" fill-opacity="0.18"/>`;
+      out += `<rect x="${x - 0.6}" y="${y + 5}" width="7.2" height="0.9" fill="#000000" fill-opacity="0.18"/>`;
+      n++;
+    }
+    return out;
+  };
+  const railing = (x0, x1, y) => {
+    let out = `<line x1="${x0}" y1="${y - 4}" x2="${x1}" y2="${y - 4}"/><line x1="${x0}" y1="${y - 2}" x2="${x1}" y2="${y - 2}" stroke-opacity="0.6"/>`;
+    for (let x = x0; x <= x1; x += 3) out += `<line x1="${x}" y1="${y - 4}" x2="${x}" y2="${y}"/>`;
     return out;
   };
 
+  // Funnel: raked back, round (cylinder shading), white band with the
+  // Kubernetes heptagon logo, soot cap, three exhaust pipes, ladder, panels.
+  const FB = DECK; // funnel base
+  const FT = -152; // funnel top
+  const lx = (y) => 222 + ((FB - y) / (FB - FT)) * 11; // front (left) edge
+  const rx = (y) => 262 + ((FB - y) / (FB - FT)) * 6; // back (right) edge
+  const band = (y0, y1) => `M${lx(y0).toFixed(1)},${y0} L${rx(y0).toFixed(1)},${y0} L${rx(y1).toFixed(1)},${y1} L${lx(y1).toFixed(1)},${y1} Z`;
+  const shape = `M${lx(FB)},${FB} L${lx(FT).toFixed(1)},${FT + 3} Q${lx(FT).toFixed(1)},${FT} ${(lx(FT) + 4).toFixed(1)},${FT} L${(rx(FT) - 3).toFixed(1)},${FT} Q${rx(FT).toFixed(1)},${FT} ${rx(FT).toFixed(1)},${FT + 3} L${rx(FB)},${FB} Z`;
+  const BAND0 = -140;
+  const BAND1 = -104;
+  const cy = (BAND0 + BAND1) / 2;
+  const cx = (lx(cy) + rx(cy)) / 2 + 1;
+  const hept = Array.from({ length: 7 }, (_, i) => {
+    const a = (i * 2 * Math.PI) / 7 - Math.PI / 2;
+    return `${(Math.cos(a) * 13).toFixed(2)},${(Math.sin(a) * 13).toFixed(2)}`;
+  }).join(" ");
   const spokes = Array.from({ length: 7 }, (_, i) => {
     const a = (i * 2 * Math.PI) / 7 - Math.PI / 2;
     const c = Math.cos(a);
     const sn = Math.sin(a);
-    return `<line x1="${(c * 3.5).toFixed(2)}" y1="${(sn * 3.5).toFixed(2)}" x2="${(c * 13).toFixed(2)}" y2="${(sn * 13).toFixed(2)}"/><circle cx="${(c * 15).toFixed(2)}" cy="${(sn * 15).toFixed(2)}" r="1.9" fill="#FFFFFF" stroke="none"/>`;
+    return `<line x1="${(c * 2.6).toFixed(2)}" y1="${(sn * 2.6).toFixed(2)}" x2="${(c * 8.6).toFixed(2)}" y2="${(sn * 8.6).toFixed(2)}"/><circle cx="${(c * 9.6).toFixed(2)}" cy="${(sn * 9.6).toFixed(2)}" r="1.3" fill="#FFFFFF" stroke="none"/>`;
   }).join("");
-
+  const panels = [-50, -64, -78, -92, -146]
+    .map((y) => `<line x1="${lx(y).toFixed(1)}" y1="${y}" x2="${rx(y).toFixed(1)}" y2="${y}" stroke="#000000" stroke-opacity="0.22" stroke-width="0.8"/>`)
+    .join("");
+  const rivets = [-50, -64, -78, -92]
+    .map((y) => [0.2, 0.4, 0.6, 0.8].map((t) => `<circle cx="${(lx(y) + (rx(y) - lx(y)) * t).toFixed(1)}" cy="${y - 2}" r="0.45" fill="#FFFFFF" fill-opacity="0.25"/>`).join(""))
+    .join("");
+  const rungs = Array.from({ length: 13 }, (_, i) => {
+    const y = -44 - i * 7.6;
+    const x = lx(y) + 3;
+    return `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + 4).toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+  }).join("");
+  const pipes = [
+    { x: 236, h: 13, w: 6 },
+    { x: 246, h: 17, w: 7 },
+    { x: 257, h: 11, w: 5 },
+  ];
+  const pipeSvg = pipes
+    .map((q) => `<rect x="${q.x}" y="${FT - q.h}" width="${q.w}" height="${q.h + 2}" fill="url(#${id}-pipe)"/><ellipse cx="${q.x + q.w / 2}" cy="${FT - q.h}" rx="${q.w / 2}" ry="1.2" fill="#05090D"/>`)
+    .join("");
   const smoke = still
     ? ""
-    : [0, 1, 2, 3].map((i) => `<circle class="puff" cx="241" cy="-158" r="${7 + i}" fill="${p.smoke}" style="animation-delay:-${i * 1.5}s"/>`).join("");
+    : [0, 1, 2, 3, 4, 5].map((i) => {
+        const q = pipes[i % 3];
+        return `<circle class="puff" cx="${q.x + q.w / 2}" cy="${FT - q.h - 4}" r="${5 + (i % 3) * 1.5}" fill="url(#${id}-smoke)" style="animation-delay:-${(i * 1.05).toFixed(2)}s"/>`;
+      }).join("");
 
   return `
   <defs>
     <pattern id="${id}-corr" width="3" height="16" patternUnits="userSpaceOnUse"><rect width="1" height="16" fill="#000000" fill-opacity="0.13"/></pattern>
     <linearGradient id="${id}-hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.hullTop}"/><stop offset="1" stop-color="${p.hull}"/></linearGradient>
+    <linearGradient id="${id}-cyl" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.45"/><stop offset="0.22" stop-color="#000000" stop-opacity="0.05"/>
+      <stop offset="0.34" stop-color="#FFFFFF" stop-opacity="0.22"/><stop offset="0.46" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0.8" stop-color="#000000" stop-opacity="0.25"/><stop offset="1" stop-color="#000000" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="${id}-wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000000" stop-opacity="0.1"/><stop offset="0.5" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.12"/></linearGradient>
+    <linearGradient id="${id}-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.glassTop}"/><stop offset="1" stop-color="${p.shipWindow}"/></linearGradient>
+    <linearGradient id="${id}-pipe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1A232C"/><stop offset="0.35" stop-color="#4A5866"/><stop offset="1" stop-color="#11181F"/></linearGradient>
+    <radialGradient id="${id}-smoke"><stop offset="0" stop-color="${p.smoke}" stop-opacity="0.85"/><stop offset="0.6" stop-color="${p.smoke}" stop-opacity="0.45"/><stop offset="1" stop-color="${p.smoke}" stop-opacity="0"/></radialGradient>
   </defs>
   <g class="cargo">
-    ${smoke}
     <!-- funnel with the Kubernetes wheel -->
-    <path d="M226,${DECK} L230,-150 L254,-150 L258,${DECK} Z" fill="${p.hull}"/>
-    <rect x="229" y="-140" width="26" height="30" fill="${p.k8s}"/>
-    <rect x="228" y="-155" width="28" height="6" rx="1" fill="#0B1622"/>
-    <g transform="translate(242,-125)">
-      <g class="helm" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><circle r="9.5"/>${spokes}<circle r="2.6" fill="#FFFFFF"/></g>
+    ${pipeSvg}
+    <path d="${shape}" fill="${p.funnel}"/>
+    ${panels}${rivets}
+    <path d="${band(BAND0, BAND1)}" fill="${p.funnelBand}"/>
+    <path d="${band(BAND0 - 3, BAND0)}" fill="${p.k8s}"/>
+    <path d="${band(BAND1, BAND1 + 3)}" fill="${p.k8s}"/>
+    <g transform="translate(${cx.toFixed(1)},${cy})">
+      <polygon points="${hept}" fill="${p.k8s}" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round"/>
+      <g class="helm" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"><circle r="6.8"/>${spokes}<circle r="1.9" fill="#FFFFFF"/></g>
     </g>
-    <!-- bridge -->
-    <rect x="150" y="-62" width="72" height="26" fill="${p.shipWhite}"/>
-    <rect x="154" y="-88" width="66" height="26" fill="${p.shipWhite}"/>
-    <rect x="158" y="-112" width="60" height="24" fill="${p.shipWhite}"/>
-    <rect x="140" y="-134" width="86" height="22" fill="${p.shipWhite}"/>
-    <rect x="138" y="-137" width="90" height="4" fill="${p.shipTrim}"/>
-    ${windows(156, 218, -54)}${windows(160, 216, -80)}${windows(164, 214, -104)}
-    ${windows(144, 224, -127, 8, 7, 3)}
-    <line x1="188" y1="-137" x2="188" y2="-176" stroke="${p.shipTrim}" stroke-width="3"/>
-    <line x1="176" y1="-160" x2="200" y2="-160" stroke="${p.shipTrim}" stroke-width="2"/>
-    <rect class="radar" x="176" y="-181" width="24" height="3" rx="1.5" fill="${p.shipTrim}"/>
-    <circle class="navred" cx="139" cy="-130" r="2.6" fill="#E5534B"/>
-    <circle class="navtop" cx="188" cy="-185" r="2.4" fill="#FFF3B0"/>
+    <path d="${band(FT, FT + 9)}" fill="#0A0F14"/>
+    <path d="${shape}" fill="url(#${id}-cyl)"/>
+    <g stroke="${p.shipTrim}" stroke-opacity="0.8" stroke-width="0.9" fill="none">
+      <line x1="${(lx(-44) + 3).toFixed(1)}" y1="-44" x2="${(lx(-142) + 3).toFixed(1)}" y2="-142"/>
+      <line x1="${(lx(-44) + 7).toFixed(1)}" y1="-44" x2="${(lx(-142) + 7).toFixed(1)}" y2="-142"/>
+      ${rungs}
+    </g>
+    <path d="M${(lx(FT) - 2).toFixed(1)},${FT + 12} l-5,-2 l0,-4 l5,1 Z" fill="${p.shipTrim}"/>
+    <g stroke="${p.shipTrim}" stroke-width="0.8" fill="none">
+      <line x1="${(lx(FT) - 1).toFixed(1)}" y1="${FT - 4}" x2="${(rx(FT) + 1).toFixed(1)}" y2="${FT - 4}"/>
+      ${[0, 0.25, 0.5, 0.75, 1].map((t) => `<line x1="${(lx(FT) - 1 + (rx(FT) - lx(FT) + 2) * t).toFixed(1)}" y1="${FT - 4}" x2="${(lx(FT) - 1 + (rx(FT) - lx(FT) + 2) * t).toFixed(1)}" y2="${FT}"/>`).join("")}
+    </g>
+    <circle class="navtop" cx="${(rx(FT) - 2).toFixed(1)}" cy="${FT - 6}" r="1.6" fill="#E5534B"/>
+    ${smoke}
+    <!-- superstructure: three accommodation decks + wheelhouse -->
+    ${[
+      { x0: 144, x1: 222, y0: -60, y1: -36 },
+      { x0: 150, x1: 221, y0: -84, y1: -60 },
+      { x0: 156, x1: 220, y0: -108, y1: -84 },
+    ].map((t, i) => `
+    <rect x="${t.x0}" y="${t.y0}" width="${t.x1 - t.x0}" height="${t.y1 - t.y0}" fill="${p.shipWhite}"/>
+    <rect x="${t.x0}" y="${t.y0}" width="${t.x1 - t.x0}" height="${t.y1 - t.y0}" fill="url(#${id}-wall)"/>
+    <rect x="${t.x0}" y="${t.y0}" width="${t.x1 - t.x0}" height="2.2" fill="#000000" fill-opacity="0.2"/>
+    <rect x="${t.x0 - 2}" y="${t.y1 - 1.6}" width="${t.x1 - t.x0 + 2}" height="1.6" fill="${p.shipTrim}"/>
+    ${cabinRow(t.x0 + 6, t.x1 - 4, t.y0 + 9, i)}`).join("")}
+    <!-- railings on the open ledges in front of each deck -->
+    <g stroke="${p.shipTrim}" stroke-width="0.8" fill="none">
+      ${railing(144, 150, -60)}${railing(150, 156, -84)}${railing(132, 150, -110)}
+    </g>
+    <!-- door with a porthole -->
+    <rect x="204" y="-55" width="8" height="17" rx="1" fill="${p.shipTrim}"/>
+    <circle cx="208" cy="-49" r="1.8" fill="url(#${id}-glass)"/>
+    <!-- lifeboat on its davits -->
+    <g>
+      <path d="M163,-84 C162,-80 163,-78 166,-77 M192,-84 C193,-80 192,-78 189,-77" stroke="${p.shipTrim}" stroke-width="2" fill="none"/>
+      <path d="M158,-70 C158,-76 164,-79 177,-79 C190,-79 197,-76 197,-70 L194,-64 C186,-62 168,-62 161,-64 Z" fill="${p.lifeboat}"/>
+      <path d="M161,-74 C167,-77 188,-77 194,-74 L194,-72 L161,-72 Z" fill="#FFFFFF" fill-opacity="0.85"/>
+      ${[166, 172, 178, 184, 190].map((x) => `<rect x="${x - 1.5}" y="-71" width="3" height="2" rx="0.6" fill="#1B2A3A"/>`).join("")}
+      <path d="M158,-70 C158,-76 164,-79 177,-79 C190,-79 197,-76 197,-70 L194,-64 C186,-62 168,-62 161,-64 Z" fill="url(#${id}-wall)"/>
+    </g>
+    <!-- wheelhouse with raked front windows and bridge wing -->
+    <path d="M152,-108 L147,-130 L224,-130 L224,-108 Z" fill="${p.shipWhite}"/>
+    <path d="M152,-108 L147,-130 L224,-130 L224,-108 Z" fill="url(#${id}-wall)"/>
+    <path d="M150.5,-114 L148,-125 L222,-125 L222,-114 Z" fill="url(#${id}-glass)"/>
+    ${Array.from({ length: 9 }, (_, i) => `<line x1="${156 + i * 8}" y1="-125" x2="${156 + i * 8}" y2="-114" stroke="${p.shipWhite}" stroke-width="1.2"/>`).join("")}
+    <path d="M154,-125 L162,-125 L156,-114 L150.5,-114 Z" fill="#FFFFFF" fill-opacity="0.12"/>
+    <path d="M186,-125 L196,-125 L190,-114 L180,-114 Z" fill="#FFFFFF" fill-opacity="0.08"/>
+    <rect x="132" y="-110" width="20" height="2" fill="${p.shipTrim}"/>
+    <path d="M138,-108 L148,-100" stroke="${p.shipTrim}" stroke-width="1.4"/>
+    <rect x="143" y="-134" width="84" height="4" fill="${p.shipTrim}"/>
+    <rect x="145" y="-130" width="80" height="2" fill="#000000" fill-opacity="0.22"/>
+    <circle class="navgreen" cx="134" cy="-113" r="2.2" fill="#3FD07A"/>
+    <!-- roof: compass deck railing, mast, radars, antennas, domes -->
+    <g stroke="${p.shipTrim}" stroke-width="0.8" fill="none">${railing(146, 224, -134)}</g>
+    <path d="M184,-134 L185.5,-184 L187.5,-184 L189,-134 Z" fill="${p.shipTrim}"/>
+    <rect x="174" y="-168" width="26" height="2" fill="${p.shipTrim}"/>
+    <circle class="navtop" cx="175" cy="-165" r="1.3" fill="#FFF3B0"/>
+    <circle class="navtop" cx="199" cy="-165" r="1.3" fill="#E5534B"/>
+    <rect x="179" y="-154" width="16" height="2" fill="${p.shipTrim}"/>
+    <rect x="185" y="-158" width="3" height="4" fill="${p.shipTrim}"/>
+    <rect class="radar" x="175" y="-161" width="24" height="2.6" rx="1.3" fill="${p.shipTrim}"/>
+    <rect x="164" y="-140" width="4" height="6" fill="${p.shipTrim}"/>
+    <rect class="radar r2" x="155" y="-143" width="22" height="2.4" rx="1.2" fill="${p.shipTrim}"/>
+    <line x1="206" y1="-134" x2="206" y2="-162" stroke="${p.shipTrim}" stroke-width="0.8"/>
+    <line x1="212" y1="-134" x2="212" y2="-154" stroke="${p.shipTrim}" stroke-width="0.8"/>
+    <path d="M216,-134 a3.2,3.2 0 0 1 6.4,0 Z" fill="${p.shipWhite}"/>
+    <path d="M198,-134 a2.4,2.4 0 0 1 4.8,0 Z" fill="${p.shipWhite}"/>
+    <circle class="navtop" cx="186.5" cy="-187" r="2.2" fill="#FFF3B0"/>
     <!-- containers -->
     ${boxes}
     <!-- forecastle and bow mast -->

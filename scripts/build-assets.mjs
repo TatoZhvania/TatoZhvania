@@ -89,7 +89,8 @@ function hero(theme, { still = false } = {}) {
     @keyframes puff { 0% { opacity: 0; transform: translate(0,0) scale(.6) } 10% { opacity: .55 } 100% { opacity: 0; transform: translate(-60px,-70px) scale(2.2) } }
     .radar { transform-box: fill-box; transform-origin: center; animation: radar 2.4s linear infinite; }
     @keyframes radar { 0%,100% { transform: scaleX(1) } 25%,75% { transform: scaleX(.15) } 50% { transform: scaleX(1) } }
-    .navred, .navtop { animation: navblink 2s steps(1) infinite; }
+    .navred, .navtop, .navgreen { animation: navblink 2s steps(1) infinite; }
+    .r2 { animation-duration: 3.1s; animation-delay: -.7s; }
     .navtop { animation-delay: -1s; }
     @keyframes navblink { 50% { opacity: .15 } }
     .bowwave { transform-box: fill-box; transform-origin: 100% 50%; animation: bowwave 2.2s ease-in-out infinite; }
