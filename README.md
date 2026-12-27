@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h3 align="center">I make Python dance.</h3>
+<p align="center"><b>Making Python dance.</b></p>
 
 <br>
 
