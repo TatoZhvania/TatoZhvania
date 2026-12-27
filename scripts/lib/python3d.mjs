@@ -1,226 +1,187 @@
-// Two 3D-looking Pythons (blue and yellow, like the logo) curling around each
-// other as a double helix that travels around a tilted ring under water.
+// Two Pythons (blue and yellow, like the logo) braided around each other,
+// chasing each other round an oval under water.
 //
-// How the 3D look is made, with plain SVG that GitHub can show in an <img>:
-// - The path is a real 3D curve (a helix wound around a ring), projected with a
-//   tilted camera. Each snake body is a chain of overlapping spheres.
-// - Each sphere is a circle with a radial gradient lit from the top left, so
-//   the chain reads as a round, shaded body.
-// - Every sphere follows the projected path with SMIL <animateMotion>, each one
-//   a little behind the one before, so the body slithers along the helix.
-// - Depth: spheres grow when the path comes towards the camera and shrink when
-//   it goes away (<animateTransform type="scale">).
-// - Over/under: the yellow snake is drawn behind the blue one, then shown again
-//   with <use> through a fixed mask: the parts of the screen where the yellow
-//   helix passes in front of the blue helix.
-// The still version (reduced motion) places every sphere at its start point.
+// Built to stay light for the browser (a few dozen animated elements):
+// - Each snake follows a fixed path: an oval with a sine wave on it. The two
+//   waves are opposite, so the snakes cross at fixed, evenly spaced points.
+// - The body is a stack of thick round-capped strokes on that path. Each
+//   stroke shows one dash (stroke-dasharray) that ends at the head; thinner
+//   strokes have longer dashes, which makes the tapered tail. Animating
+//   stroke-dashoffset slides the whole body along the path, and the head rides
+//   the same path with animateMotion, in step.
+// - Round look: a dark copy shifted down-right under the body, light stripes
+//   shifted up-left on top (light from the top left).
+// - Over/under: the yellow snake is drawn under the blue one, then shown again
+//   through a mask of small circles at every second crossing, with a soft
+//   shadow on the blue one. The crossings never move, so the mask is fixed.
+// - Blotches and scales are dash patterns on the same path, so they move
+//   with the body.
 
 const TAU = Math.PI * 2;
-const RING = 78; // ring radius
-const WRAP = 15; // how far each snake winds out from the ring
-const TWISTS = 5; // helix turns per lap
-const TILT = (62 * Math.PI) / 180; // camera tilt
-const DUR = 16; // seconds per lap
-const DEFAULT_SEGMENTS = 92; // spheres per snake
-const LENGTH = 0.56; // part of the lap each snake covers
-const PATH_POINTS = 200; // points in the motion path
-const STEPS = 24; // samples per lap for the depth scale
+const RX = 118; // oval radius, horizontal
+const RY = 50; // oval radius, vertical
+const AMP = 13; // how far each snake swings off the oval
+const WAVES = 6; // waves per lap -> 12 crossings
+const DUR = 18; // seconds per lap
+const W = 17; // body width at its widest
+const BODY = 0.42; // body length as part of the lap
+const N = 720; // points on each path
 
-function point(u, phase) {
-  const off = WRAP * Math.cos(TWISTS * u + phase);
-  const z = WRAP * Math.sin(TWISTS * u + phase);
-  const x = (RING + off) * Math.cos(u);
-  const y = (RING + off) * Math.sin(u);
-  return {
-    X: x,
-    Y: y * Math.cos(TILT) - z * Math.sin(TILT),
-    D: y * Math.sin(TILT) + z * Math.cos(TILT), // bigger = nearer the camera
-    u,
-  };
-}
-
-// The projected curve, resampled so equal steps are equal screen distance.
-// SMIL animateMotion moves at constant screen speed (calcMode "paced"), so the
-// samples line up with where each sphere really is.
-function curve(phase) {
-  const N = 1440;
-  const raw = [];
-  for (let i = 0; i <= N; i++) raw.push(point((i / N) * TAU, phase));
-  const cum = [0];
-  for (let i = 1; i <= N; i++) cum.push(cum[i - 1] + Math.hypot(raw[i].X - raw[i - 1].X, raw[i].Y - raw[i - 1].Y));
-  const total = cum[N];
-  const at = (f) => {
-    const target = (((f % 1) + 1) % 1) * total;
-    let lo = 0;
-    let hi = N;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (cum[mid] <= target) lo = mid;
-      else hi = mid;
-    }
-    const t = (target - cum[lo]) / Math.max(1e-9, cum[hi] - cum[lo]);
-    const a = raw[lo];
-    const b = raw[hi];
-    return { X: a.X + (b.X - a.X) * t, Y: a.Y + (b.Y - a.Y) * t, D: a.D + (b.D - a.D) * t, u: a.u + (b.u - a.u) * t };
-  };
-  // fraction along this curve where the ring angle is u
-  const fracOfU = (u) => {
-    let lo = 0;
-    let hi = N;
-    const uu = ((u % TAU) + TAU) % TAU;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (raw[mid].u <= uu) lo = mid;
-      else hi = mid;
-    }
-    return cum[lo] / total;
-  };
-  const pts = Array.from({ length: PATH_POINTS }, (_, i) => at(i / PATH_POINTS));
-  const d = "M" + pts.map((q) => `${q.X.toFixed(1)},${q.Y.toFixed(1)}`).join(" L") + " Z";
-  return { at, fracOfU, d };
-}
-
+const f1 = (n) => (Math.round(n * 10) / 10).toString();
 const f2 = (n) => (Math.round(n * 100) / 100).toString();
 
-export function python3d(p, { still = false, id = "py", segments = DEFAULT_SEGMENTS } = {}) {
-  const SEGMENTS = segments;
-  const blue = { phase: 0, c: curve(0) };
-  const yellow = { phase: Math.PI, c: curve(Math.PI) };
-  const maxD = RING + WRAP;
+function pathPoints(sign) {
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const u = (i / N) * TAU;
+    let nx = RY * Math.cos(u);
+    let ny = RX * Math.sin(u);
+    const nl = Math.hypot(nx, ny);
+    nx /= nl;
+    ny /= nl;
+    const off = sign * AMP * Math.sin(WAVES * u);
+    pts.push([RX * Math.cos(u) + off * nx, RY * Math.sin(u) + off * ny]);
+  }
+  return pts;
+}
 
-  const scaleAt = (c, f) => 1 + 0.2 * (c.at(f).D / maxD);
-  const scaleVals = (c) => Array.from({ length: STEPS + 1 }, (_, i) => f2(scaleAt(c, i / STEPS))).join(";");
-  // Static mask: the parts of the screen where the yellow helix passes in
-  // front of the blue one. The helix never moves (the snakes move through
-  // it), so one fixed mask over a <use> copy of the yellow snake is enough.
-  const MS = 900;
-  const ys = Array.from({ length: MS }, (_, i) => point((i / MS) * TAU, yellow.phase));
-  const bs = Array.from({ length: MS }, (_, i) => point((i / MS) * TAU, blue.phase));
-  const inFront = ys.map((q) => {
-    let best = null;
-    let bestD = 26 * 26;
-    for (const b of bs) {
-      const dd = (b.X - q.X) ** 2 + (b.Y - q.Y) ** 2;
-      if (dd < bestD) {
-        bestD = dd;
-        best = b;
-      }
-    }
-    return best !== null && q.D > best.D;
+function lengthOf(pts) {
+  let len = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    len += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  }
+  return len;
+}
+
+// Taper: width levels, and how much of the body (from the head) each covers.
+const LEVELS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2];
+const coverage = (level) => (level >= 1 ? 0.45 : Math.min(1, 0.45 + ((1 - level) / 0.8) * 0.55));
+
+export function python3d(p, { still = false, id = "py" } = {}) {
+  const yPts = pathPoints(1);
+  const bPts = pathPoints(-1);
+  const P = lengthOf(yPts); // both paths have the same length
+  const L = BODY * P;
+  const pathD = (pts) => "M" + pts.map((q) => `${f1(q[0])},${f1(q[1])}`).join(" L") + " Z";
+
+  const crossings = Array.from({ length: WAVES * 2 }, (_, k) => {
+    const u = (k * Math.PI) / WAVES;
+    return { x: RX * Math.cos(u), y: RY * Math.sin(u), yellowOver: k % 2 === 0 };
   });
-  let maskPaths = "";
-  let run = [];
-  const flush = () => {
-    if (run.length > 1) maskPaths += `<path d="M${run.map((q) => `${f2(q.X)},${f2(q.Y)}`).join(" L")}"/>`;
-    run = [];
-  };
-  for (let i = 0; i <= MS; i++) {
-    const j = i % MS;
-    if (inFront[j]) run.push(ys[j]);
-    else flush();
-  }
-  flush();
-  const blueScale = scaleVals(blue.c);
-  const yellowScale = scaleVals(yellow.c);
 
-  // Both heads start at the same ring angle, side by side.
-  const headU = 1.1;
-  const startBlue = blue.c.fracOfU(headU);
-  const startYellow = yellow.c.fracOfU(headU);
-
-  const radius = (k) => {
-    const t = k / (SEGMENTS - 1);
-    const rMax = 10.5;
-    if (t < 0.07) return rMax * (0.74 + (t / 0.07) * 0.26);
-    if (t < 0.45) return rMax;
-    return rMax * Math.max(0.26, 1 - ((t - 0.45) / 0.55) * 0.74);
-  };
-  // Python-like blotches that travel with the body.
-  const blotch = (k) => Math.sin(k * 0.85) + 0.6 * Math.sin(k * 0.31 + 1.3) > 0.85;
-
-  const begin = (start, k) => {
-    const frac = (((start - k * (LENGTH / SEGMENTS)) % 1) + 1) % 1;
-    return { frac, sec: f2(frac * DUR) };
+  const COL = {
+    blue: { hi: "#BCDDFB", base: p.pyBlue, shade: "#163A5C", blot: "#22527E", edge: "#0F2A44", iris: "#F2B233", brow: "#173E63" },
+    yellow: { hi: "#FFF8D2", base: p.pyYellow, shade: "#9C6F07", blot: "#D9A01A", edge: "#6E5005", iris: "#E5532B", brow: "#A87908" },
   };
 
-  function sphere(snake, name, k, start, scaleStr, front) {
-    const b = begin(start, k);
-    const fill = `url(#${id}-${name}${blotch(k) ? "-b" : ""})`;
-    const r = f2(radius(k));
-    if (still) {
-      const q = snake.c.at(b.frac);
-      return `<circle r="${r}" fill="${fill}" transform="translate(${f2(q.X)},${f2(q.Y)}) scale(${f2(scaleAt(snake.c, b.frac))})"/>`;
+  // One stroke on the path showing dashes at [start, start+len] measured from
+  // the tail (0) to the head (L). The body's tail sits at head - L.
+  function slide(pathId, head, segs, attrs) {
+    // The pattern starts at the first dash (a zero-length first dash would
+    // draw a round dot at the tail), so the offset is moved by that start.
+    const first = segs[0][0];
+    const arr = [];
+    let cursor = first;
+    for (const [start, len] of segs) {
+      if (arr.length) arr.push(Math.max(0.01, start - cursor));
+      arr.push(Math.max(0.01, len));
+      cursor = start + len;
     }
-    const timing = `dur="${DUR}s" begin="-${b.sec}s" repeatCount="indefinite"`;
-    return (
-      `<circle r="${r}" fill="${fill}">` +
-      `<animateMotion ${timing}><mpath href="#${id}-path-${name}" xlink:href="#${id}-path-${name}"/></animateMotion>` +
-      `<animateTransform attributeName="transform" type="scale" ${timing} values="${scaleStr}"/>` +
-      `</circle>`
-    );
+    arr.push(Math.max(0.01, P - (cursor - first)));
+    const o = L - head - first;
+    const anim = still
+      ? ""
+      : `<animate attributeName="stroke-dashoffset" values="${f1(o)};${f1(o - P)}" dur="${DUR}s" repeatCount="indefinite"/>`;
+    return `<use href="#${pathId}" fill="none" stroke-dasharray="${arr.map(f2).join(" ")}" stroke-dashoffset="${f1(o)}" ${attrs}>${anim}</use>`;
   }
 
-  function head(snake, name, start, scaleStr, front, col) {
-    const b = begin(start, -2.2);
+  function headEl(name, c, pathId, pts, head) {
+    const eye = (k) => `
+      <ellipse cx="9.5" cy="${7 * k}" rx="3.9" ry="3.3" fill="${c.edge}"/>
+      <ellipse cx="9.5" cy="${7 * k}" rx="3.2" ry="2.7" fill="${c.iris}"/>
+      <ellipse cx="9.8" cy="${7 * k}" rx="0.75" ry="2.5" fill="#05080B"/>
+      <circle cx="8.6" cy="${6.1 * k}" r="0.55" fill="#FFFFFF" fill-opacity="0.9"/>
+      <path d="M3.5,${11.6 * k} L15.5,${8.4 * k} L13.6,${5.6 * k} L5,${7.1 * k} Z" fill="${c.brow}"/>
+      <path d="M5,${7.1 * k} L13.6,${5.6 * k}" stroke="${c.hi}" stroke-opacity="0.35" stroke-width="0.6"/>`;
     const tongue = still
       ? ""
       : `<animate attributeName="opacity" dur="2.4s" repeatCount="indefinite" values="0;0;1;0;1;0" keyTimes="0;0.55;0.62;0.7;0.78;1"/>`;
     const shape = `
-      <path d="M18,0 L28,0 M28,0 L33,-4 M28,0 L33,4" stroke="#E5534B" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0">${tongue}</path>
-      <path d="M-10,-9 C2,-13 16,-9 20,-2 C21,0 21,0 20,2 C16,9 2,13 -10,9 C-14,5 -14,-5 -10,-9 Z" fill="url(#${id}-${name}-head)" stroke="${col.edge}" stroke-width="1.2"/>
-      <path d="M-4,-5 C4,-7.5 11,-6 15,-2" fill="none" stroke="${col.hi}" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.75"/>
-      <ellipse cx="7" cy="-6.8" rx="3.4" ry="2.9" fill="#F7F3E3"/><circle cx="8" cy="-6.9" r="1.8" fill="#0B1622"/><circle cx="7.3" cy="-7.6" r="0.6" fill="#FFFFFF"/>
-      <ellipse cx="7" cy="6.8" rx="3.4" ry="2.9" fill="#F7F3E3"/><circle cx="8" cy="6.9" r="1.8" fill="#0B1622"/><circle cx="7.3" cy="6.2" r="0.6" fill="#FFFFFF"/>
-      <circle cx="17.2" cy="-2.2" r="0.8" fill="${col.edge}"/><circle cx="17.2" cy="2.2" r="0.8" fill="${col.edge}"/>`;
+      <path d="M22,0 L31,0 M31,0 L36,-3.5 M31,0 L36,3.5" stroke="#D93A3A" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0">${tongue}</path>
+      <path d="M-10,-8 C-4,-11 2,-12.2 8,-10.6 C15,-8.6 21,-6 24,-2.6 C25.6,-1 25.6,1 24,2.6 C21,6 15,8.6 8,10.6 C2,12.2 -4,11 -10,8 C-12,4 -12,-4 -10,-8 Z" fill="url(#${id}-${name}-head)" stroke="${c.edge}" stroke-width="1"/>
+      <g fill="none" stroke="${c.edge}" stroke-opacity="0.45" stroke-width="0.6">
+        <path d="M-2,0 L19,0"/><path d="M16,-4.2 Q19.5,0 16,4.2"/><path d="M10,-5 Q14,0 10,5"/><path d="M3,-6.2 Q7,0 3,6.2"/><path d="M-4,-6.6 Q0,0 -4,6.6"/>
+      </g>
+      <path d="M-6,-6 C2,-9.5 12,-8 19,-3.4" fill="none" stroke="${c.hi}" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.55"/>
+      ${[[19.5, 4.6], [16.6, 6.1], [13.6, 7.4]].map(([x, y]) => `<circle cx="${x}" cy="${-y}" r="0.55" fill="${c.edge}"/><circle cx="${x}" cy="${y}" r="0.55" fill="${c.edge}"/>`).join("")}
+      <path d="M21.6,-2.4 l1.4,0.6 M21.6,2.4 l1.4,-0.6" stroke="${c.edge}" stroke-width="0.9" stroke-linecap="round"/>
+      ${eye(-1)}${eye(1)}`;
     if (still) {
-      const q = snake.c.at(b.frac);
-      const n = snake.c.at(b.frac + 0.004);
-      const ang = (Math.atan2(n.Y - q.Y, n.X - q.X) * 180) / Math.PI;
-      return `<g transform="translate(${f2(q.X)},${f2(q.Y)}) rotate(${f2(ang)}) scale(${f2(scaleAt(snake.c, b.frac) * 0.72)})">${shape}</g>`;
+      const i = Math.round((head / P) * N) % N;
+      const a = pts[i];
+      const b = pts[(i + 2) % N];
+      const ang = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+      return `<g transform="translate(${f1(a[0])},${f1(a[1])}) rotate(${f1(ang)}) scale(0.82)">${shape}</g>`;
     }
-    const timing = `dur="${DUR}s" begin="-${b.sec}s" repeatCount="indefinite"`;
-    return (
-      `<g><g transform="scale(0.72)">${shape}</g>` +
-      `<animateMotion ${timing} rotate="auto"><mpath href="#${id}-path-${name}" xlink:href="#${id}-path-${name}"/></animateMotion>` +
-      `<animateTransform attributeName="transform" type="scale" ${timing} values="${scaleStr}"/>` +
-      `</g>`
-    );
+    const begin = f2((head / P) * DUR);
+    return `<g><g transform="scale(0.82)">${shape}</g><animateMotion dur="${DUR}s" begin="-${begin}s" repeatCount="indefinite" rotate="auto"><mpath href="#${pathId}"/></animateMotion></g>`;
   }
 
-  const COL = {
-    blue: { hi: "#B7DAFA", base: p.pyBlue, shade: "#24557F", edge: "#0F2A44", bBase: "#22507C", bShade: "#163A5C" },
-    yellow: { hi: "#FFF7CC", base: p.pyYellow, shade: "#D6A316", edge: "#7A5A06", bBase: "#C98E14", bShade: "#94650A" },
-  };
-  const grad = (name, c) => `
-    <radialGradient id="${id}-${name}" cx="0.36" cy="0.3" r="0.72">
-      <stop offset="0" stop-color="${c.hi}"/><stop offset="0.3" stop-color="${c.base}"/><stop offset="0.86" stop-color="${c.shade}"/><stop offset="1" stop-color="${c.shade}"/>
-    </radialGradient>
-    <radialGradient id="${id}-${name}-b" cx="0.36" cy="0.3" r="0.72">
-      <stop offset="0" stop-color="${c.hi}" stop-opacity="0.7"/><stop offset="0.3" stop-color="${c.bBase}"/><stop offset="0.86" stop-color="${c.bShade}"/><stop offset="1" stop-color="${c.bShade}"/>
-    </radialGradient>
+  function snake(name, pathId, pts, head) {
+    const c = COL[name];
+    const s = (segs, attrs) => slide(pathId, head, segs, attrs);
+    const layer = (level, color, dx, dy) => {
+      const cov = coverage(level);
+      const move = dx || dy ? ` transform="translate(${dx},${dy})"` : "";
+      return s([[L * (1 - cov), L * cov]], `stroke="${color}" stroke-width="${f2(W * level)}" stroke-linecap="round"${move}`);
+    };
+    const shade = LEVELS.map((lv) => layer(lv, c.shade, 1.4, 2)).join("");
+    const base = LEVELS.map((lv) => layer(lv, c.base, 0, 0)).join("");
+    // python blotches over the thick part, irregular lengths and gaps
+    const blots = [];
+    for (let pos = L * 0.06, i = 0; pos < L * 0.8; i++) {
+      const len = 7 + ((i * 37) % 9);
+      blots.push([L - pos - len, len]);
+      pos += len + 10 + ((i * 53) % 12);
+    }
+    blots.sort((a, b) => a[0] - b[0]);
+    const blot = s(blots, `stroke="${c.blot}" stroke-opacity="0.75" stroke-width="${f2(W * 0.6)}" stroke-linecap="round"`);
+    // scales: fine cross lines over the front of the body
+    const scaleSegs = [];
+    for (let pos = L * 0.32; pos + 1 < L - 2; pos += 3.2) scaleSegs.push([pos, 0.9]);
+    const scales = s(scaleSegs, `stroke="${c.edge}" stroke-opacity="0.2" stroke-width="${f2(W * 0.78)}"`);
+    const hi1 = s([[L * 0.18, L * 0.8]], `stroke="${c.hi}" stroke-opacity="0.3" stroke-width="${f2(W * 0.34)}" stroke-linecap="round" transform="translate(-1.8,-2.6)"`);
+    const hi2 = s([[L * 0.26, L * 0.72]], `stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="${f2(W * 0.1)}" stroke-linecap="round" transform="translate(-2.4,-3.4)"`);
+    const shadow = s([[L * 0.1, L * 0.9]], `stroke="#000000" stroke-opacity="0.28" stroke-width="${f2(W + 5)}" stroke-linecap="round" transform="translate(2,4)"`);
+    return { body: `${shade}${base}${blot}${scales}${hi1}${hi2}${headEl(name, c, pathId, pts, head)}`, shadow };
+  }
+
+  // Heads about a quarter lap apart: they chase each other and never meet.
+  const yellow = snake("yellow", `${id}-py`, yPts, 0.1 * P);
+  const blue = snake("blue", `${id}-pb`, bPts, 0.36 * P);
+  const headGrad = (name, c) => `
     <radialGradient id="${id}-${name}-head" cx="0.45" cy="0.3" r="0.8">
       <stop offset="0" stop-color="${c.hi}"/><stop offset="0.35" stop-color="${c.base}"/><stop offset="1" stop-color="${c.shade}"/>
     </radialGradient>`;
 
-  const chain = (snake, name, start, scaleStr, front) => {
-    let out = "";
-    for (let k = SEGMENTS - 1; k >= 0; k--) out += sphere(snake, name, k, start, scaleStr, front);
-    return out + head(snake, name, start, scaleStr, front, COL[name]);
-  };
-
   return `
   <defs>
-    ${grad("blue", COL.blue)}
-    ${grad("yellow", COL.yellow)}
-    <path id="${id}-path-blue" d="${blue.c.d}"/>
-    <path id="${id}-path-yellow" d="${yellow.c.d}"/>
-    <mask id="${id}-front" maskUnits="userSpaceOnUse" x="-200" y="-150" width="400" height="300">
-      <g fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">${maskPaths}</g>
+    <path id="${id}-py" d="${pathD(yPts)}"/>
+    <path id="${id}-pb" d="${pathD(bPts)}"/>
+    ${headGrad("yellow", COL.yellow)}${headGrad("blue", COL.blue)}
+    <mask id="${id}-over" maskUnits="userSpaceOnUse" x="-200" y="-120" width="400" height="240">
+      ${crossings.filter((q) => q.yellowOver).map((q) => `<circle cx="${f1(q.x)}" cy="${f1(q.y)}" r="18" fill="#FFFFFF"/>`).join("")}
     </mask>
-    <radialGradient id="${id}-shadow"><stop offset="0" stop-color="#000" stop-opacity="0.35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <radialGradient id="${id}-floor"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}-fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${p.waterNear}" stop-opacity="0.4"/><stop offset="0.5" stop-color="${p.waterNear}" stop-opacity="0"/>
+    </linearGradient>
   </defs>
-  <ellipse cx="0" cy="72" rx="${RING + 40}" ry="14" fill="url(#${id}-shadow)"/>
-  <g id="${id}-yellow-snake">${chain(yellow, "yellow", startYellow, yellowScale, false)}</g>
-  ${chain(blue, "blue", startBlue, blueScale, false)}
-  <use href="#${id}-yellow-snake" xlink:href="#${id}-yellow-snake" mask="url(#${id}-front)"/>`;
+  <ellipse cx="0" cy="${RY + 30}" rx="${RX + 30}" ry="12" fill="url(#${id}-floor)"/>
+  <g id="${id}-ys">${yellow.body}</g>
+  ${blue.body}
+  <g mask="url(#${id}-over)">${yellow.shadow}<use href="#${id}-ys"/></g>
+  <rect x="${-RX - 40}" y="${-RY - 40}" width="${2 * RX + 80}" height="${2 * RY + 80}" fill="url(#${id}-fog)"/>`;
 }

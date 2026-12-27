@@ -164,7 +164,7 @@ function hero(theme, { still = false } = {}) {
     ${rocks}
     ${weeds}
     <circle cx="600" cy="430" r="150" fill="url(#spot)"/>
-    <g transform="translate(600,432) scale(1.32)">${python3d(p, { still, id: `py-${theme}` })}</g>
+    <g transform="translate(600,428) scale(1.3)">${python3d(p, { still, id: `py-${theme}` })}</g>
     ${bubbles}
   </g>
 </svg>
@@ -190,7 +190,7 @@ const CARDS = [
     title: "Python",
     tools: ["FastAPI", "pytest", "asyncio", "LangChain", "LlamaIndex", "Transformers", "automation"],
     under: true,
-    draw: (p, still, theme) => `<g transform="translate(176,86) scale(0.84)">${python3d(p, { still, id: `pyc-${theme}`, segments: 60 })}</g>`,
+    draw: (p, still, theme) => `<g transform="translate(180,90) scale(0.62)">${python3d(p, { still, id: `pyc-${theme}` })}</g>`,
   },
 ];
 
