@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 360 304" width="360" height="304" role="img" aria-labelledby="t">
+  <title id="t">Kubernetes: Helm, Traefik, Prometheus, Grafana, Gateway API, Envoy Gateway, HAProxy</title>
+  <style>
+    .wave { animation: drift linear infinite; }
+    .w1 { animation-duration: 14s; --p: -120px; } .w2 { animation-duration: 9s; --p: -160px; }
+    @keyframes drift { to { transform: translateX(var(--p)); } }
+    .rock { animation: rock 6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+    @keyframes rock { 0%,100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) translateY(4px) } }
+    .helm { animation: spin 14s linear infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    .bob { animation: bob 5s ease-in-out infinite; }
+    @keyframes bob { 0%,100% { transform: translate(0,0) } 50% { transform: translate(-10px,6px) } }
+    .drop { opacity: 0; animation: spout 4s ease-out infinite; transform-box: fill-box; }
+    .d2 { animation-delay: .15s } .d3 { animation-delay: .3s }
+    @keyframes spout { 0% { opacity: 0; transform: translateY(0) } 8% { opacity: 1 } 40% { opacity: 0; transform: translateY(-36px) } 100% { opacity: 0 } }
+    .spinwheel { animation: spin 16s linear infinite; }
+    .navtop { animation: navblink 2s steps(1) infinite; }
+    @keyframes navblink { 50% { opacity: .15 } }
+    .weed { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 5s ease-in-out infinite; }
+    @keyframes sway { 0%,100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+    .swim { animation: swim 7s ease-in-out infinite; }
+    @keyframes swim { 0%,100% { transform: translateX(0) } 50% { transform: translateX(-18px) } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    * { animation: none !important; }</style>
+  <defs><clipPath id="c"><rect x="1" y="1" width="358" height="302" rx="16"/></clipPath>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070F18"/><stop offset="1" stop-color="#123047"/></linearGradient></defs>
+  <g clip-path="url(#c)">
+    <rect width="360" height="304" fill="#0E1D2B"/>
+    <rect width="360" height="160" fill="url(#s)"/>
+    
+    <path class="wave w1" fill="#0F3049" d="M-120,128 Q-90,123 -60,128 Q-30,133 0,128 Q30,123 60,128 Q90,133 120,128 Q150,123 180,128 Q210,133 240,128 Q270,123 300,128 Q330,133 360,128 Q390,123 420,128 Q450,133 480,128 Q510,123 540,128 Q570,133 600,128 L600,160 L-120,160 Z"/>
+    
+    <g transform="translate(180,92) scale(0.78)"><g class="spinwheel"><g class="wheel">
+    <g transform="rotate(0.00)">
+      <rect x="-3.2" y="-62" width="6.4" height="50" rx="3" fill="#326CE5"/>
+      <rect x="-1.2" y="-60" width="2.4" height="46" rx="1.2" fill="#FFFFFF" fill-opacity="0.25"/>
+      <path d="M-4.5,-62 C-6,-70 -6,-76 -3.5,-80 L3.5,-80 C6,-76 6,-70 4.5,-62 Z" fill="#326CE5"/>
+      <ellipse cx="0" cy="-78" rx="4.6" ry="3.6" fill="#7FA6F0"/>
+    </g><g transform="rotate(51.43)">
+      <rect x="-3.2" y="-62" width="6.4" height="50" rx="3" fill="#326CE5"/>
+      <rect x="-1.2" y="-60" width="2.4" height="46" rx="1.2" fill="#FFFFFF" fill-opacity="0.25"/>
+      <path d="M-4.5,-62 C-6,-70 -6,-76 -3.5,-80 L3.5,-80 C6,-76 6,-70 4.5,-62 Z" fill="#326CE5"/>
+      <ellipse cx="0" cy="-78" rx="4.6" ry="3.6" fill="#7FA6F0"/>
+    </g><g transform="rotate(102.86)">
+      <rect x="-3.2" y="-62" width="6.4" height="50" rx="3" fill="#326CE5"/>
+      <rect x="-1.2" y="-60" width="2.4" height="46" rx="1.2" fill="#FFFFFF" fill-opacity="0.25"/>
+      <path d="M-4.5,-62 C-6,-70 -6,-76 -3.5,-80 L3.5,-80 C6,-76 6,-70 4.5,-62 Z" fill="#326CE5"/>
+      <ellipse cx="0" cy="-78" rx="4.6" ry="3.6" fill="#7FA6F0"/>
+    </g><g transform="rotate(154.29)">
+      <rect x="-3.2" y="-62" width="6.4" height="50" rx="3" fill="#326CE5"/>
+      <rect x="-1.2" y="-60" width="2.4" height="46" rx="1.2" fill="#FFFFFF" fill-opacity="0.25"/>
+      <path d="M-4.5,-62 C-6,-70 -6,-76 -3.5,-80 L3.5,-80 C6,-76 6,-70 4.5,-62 Z" fill="#326CE5"/>
+      <ellipse cx="0" cy="-78" rx="4.6" ry="3.6" fill="#7FA6F0"/>
+    </g><g transform="rotate(205.71)">
+      <rect x="-3.2" y="-62" width="6.4" height="50" rx="3" fill="#326CE5"/>
+      <rect x="-1.2" y="-60" width="2.4" height="46" rx="1.2" fill="#FFFFFF" fill-opacity="0.25"/>
+      <path d="M-4.5,-62 C-6,-70 -6,-76 -3.5,-80 L3.5,-80 C6,-76 6,-70 4.5,-62 Z" fill="#326CE5"/>
+      <ellipse cx="0" cy="-78" rx="4.6" ry="3.6" fill="#7FA6F0"/>
+    </g><g transform="rotate(257.14)">
+      <rect x="-3.2" y="-62" width="6.4" height="50" rx="3" fill="#326CE5"/>
+      <rect x="-1.2" y="-60" width="2.4" height="46" rx="1.2" fill="#FFFFFF" fill-opacity="0.25"/>
+      <path d="M-4.5,-62 C-6,-70 -6,-76 -3.5,-80 L3.5,-80 C6,-76 6,-70 4.5,-62 Z" fill="#326CE5"/>
+      <ellipse cx="0" cy="-78" rx="4.6" ry="3.6" fill="#7FA6F0"/>
+    </g><g transform="rotate(308.57)">
+      <rect x="-3.2" y="-62" width="6.4" height="50" rx="3" fill="#326CE5"/>
+      <rect x="-1.2" y="-60" width="2.4" height="46" rx="1.2" fill="#FFFFFF" fill-opacity="0.25"/>
+      <path d="M-4.5,-62 C-6,-70 -6,-76 -3.5,-80 L3.5,-80 C6,-76 6,-70 4.5,-62 Z" fill="#326CE5"/>
+      <ellipse cx="0" cy="-78" rx="4.6" ry="3.6" fill="#7FA6F0"/>
+    </g>
+    <circle r="46" fill="none" stroke="#1E4FB8" stroke-width="12"/>
+    <circle r="46" fill="none" stroke="#326CE5" stroke-width="9"/>
+    <circle r="46" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="10 14"/>
+    <circle r="15" fill="#1E4FB8"/><circle r="12" fill="#326CE5"/><circle r="5" fill="#FFFFFF"/>
+    <circle cx="0.00" cy="-9.00" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/><circle cx="7.04" cy="-5.61" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/><circle cx="8.77" cy="2.00" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/><circle cx="3.90" cy="8.11" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/><circle cx="-3.90" cy="8.11" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/><circle cx="-8.77" cy="2.00" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/><circle cx="-7.04" cy="-5.61" r="1.4" fill="#FFFFFF" fill-opacity="0.8"/>
+  </g></g></g>
+    <path class="wave w2" fill="#0A2033" d="M-160,140 Q-120,134 -80,140 Q-40,146 0,140 Q40,134 80,140 Q120,146 160,140 Q200,134 240,140 Q280,146 320,140 Q360,134 400,140 Q440,146 480,140 Q520,134 560,140 Q600,146 640,140 Q680,134 720,140 Q760,146 800,140 L680,160 L-160,160 Z"/>
+    <g font-family="ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace">
+      <text x="24" y="196" font-size="24" font-weight="700" fill="#E8EEF3">Kubernetes</text>
+      <g transform="translate(24,210)"><rect width="51" height="22" rx="11" fill="#16405E" fill-opacity="0.55"/><text x="25.5" y="15" text-anchor="middle" font-size="12" fill="#E8EEF3">Helm</text></g><g transform="translate(83,210)"><rect width="73" height="22" rx="11" fill="#16405E" fill-opacity="0.55"/><text x="36.5" y="15" text-anchor="middle" font-size="12" fill="#E8EEF3">Traefik</text></g><g transform="translate(164,210)"><rect width="95" height="22" rx="11" fill="#16405E" fill-opacity="0.55"/><text x="47.5" y="15" text-anchor="middle" font-size="12" fill="#E8EEF3">Prometheus</text></g><g transform="translate(24,240)"><rect width="73" height="22" rx="11" fill="#16405E" fill-opacity="0.55"/><text x="36.5" y="15" text-anchor="middle" font-size="12" fill="#E8EEF3">Grafana</text></g><g transform="translate(105,240)"><rect width="102" height="22" rx="11" fill="#16405E" fill-opacity="0.55"/><text x="51" y="15" text-anchor="middle" font-size="12" fill="#E8EEF3">Gateway API</text></g><g transform="translate(215,240)"><rect width="117" height="22" rx="11" fill="#16405E" fill-opacity="0.55"/><text x="58.5" y="15" text-anchor="middle" font-size="12" fill="#E8EEF3">Envoy Gateway</text></g><g transform="translate(24,270)"><rect width="73" height="22" rx="11" fill="#16405E" fill-opacity="0.55"/><text x="36.5" y="15" text-anchor="middle" font-size="12" fill="#E8EEF3">HAProxy</text></g>
+    </g>
+  </g>
+  <rect x="1" y="1" width="358" height="302" rx="16" fill="none" stroke="#1E3A52" stroke-width="1.5"/>
+</svg>
